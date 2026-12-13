@@ -206,6 +206,20 @@ test('patchPermissionIconSource adapts to the dsh 0.2 picker bundle', () => {
   assert.throws(() => patchPermissionIconSource('const nothing = true;'), /icon anchor not found/)
 })
 
+test('patchPermissionIconSource reuses the dsh 0.3 Auto review icon pair', () => {
+  const modern = [
+    'const permissionGlyphs=new Map([[`read-only`,{menu:(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.PermissionIconReadOnlyRegular,{}),trigger:(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.PermissionIconReadOnlyMedium,{})}],[AUTO_REVIEW_PRESET,{menu:(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.PermissionIconAutoReviewRegular,{}),trigger:(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.PermissionIconAutoReviewMedium,{})}]]);',
+    'function permissionGlyph(value,surface){return permissionGlyphs.get(value)?.[surface]}',
+  ].join('\n')
+  const patched = patchPermissionIconSource(modern)
+  assert.match(
+    patched,
+    /\["auto-review", \{menu: \(0, react_jsx_runtime\.jsx\)\(_deepseek_ai_dsh_client_ui_primitives_client\.PermissionIconAutoReviewRegular, \{\}\), trigger: \(0, react_jsx_runtime\.jsx\)\(_deepseek_ai_dsh_client_ui_primitives_client\.PermissionIconAutoReviewMedium, \{\}\)\}\]/,
+  )
+  assert.ok(patched.includes('[AUTO_REVIEW_PRESET,{menu:'))
+  assert.equal(patchPermissionIconSource(patched), patched)
+})
+
 test('patchPermissionIconSource keeps the legacy conversation bundle working', () => {
   const legacy = [
     'const glyphs = {',

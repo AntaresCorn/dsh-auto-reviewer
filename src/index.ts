@@ -402,8 +402,17 @@ const ICON_PACKAGES = [
 ]
 // dsh < 0.2 glyph table anchor: the inline read-only/full-access shield path.
 const ICON_ANCHOR = 'd: "M9.10094 9.8114V11.5H7.59888V9.8114H9.10094Z",'
-// dsh >= 0.2 glyph table anchor: `const permissionGlyphs = new Map([...])`.
-const ICON_MAP_ANCHOR = 'permissionGlyphs = new Map(['
+// dsh >= 0.2 glyph table anchor. dsh 0.3's client bundle is minified, so the
+// assignment and nested array may not carry the whitespace used by 0.2.
+const ICON_MAP_ANCHOR = /permissionGlyphs\s*=\s*new Map\(\[/
+// dsh >= 0.3 exports a dedicated Auto review icon pair. Reuse it for the
+// plugin's custom `auto-review` preset so both menu and trigger match the
+// surrounding built-in permission artwork.
+const MODERN_AUTO_REVIEW_ICON = 'PermissionIconAutoReviewRegular'
+const MODERN_AUTO_REVIEW_ENTRY =
+  '["auto-review", {menu: (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.PermissionIconAutoReviewRegular, {}), trigger: (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.PermissionIconAutoReviewMedium, {})}]'
+const ICON_MARK_MODERN =
+  '["auto-review", {menu: (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.PermissionIconAutoReviewRegular, {})'
 // Shield outline of the dsh >= 0.2 primitives artwork (PermissionIcon*); the
 // modern bundle carries no local `shieldOutline` constant, so inline it.
 const SHIELD_OUTLINE_PATH =
@@ -455,6 +464,15 @@ function permissionIconEntry(mapFormat: boolean, modern = false): string {
   ].join('\n')
 }
 
+/** Insert the dsh 0.3 entry, which can reuse the built-in Auto review icon
+ * components already imported by the picker bundle. */
+function insertModernGlyphMapEntry(source: string, anchorAt: number): string {
+  const closeAt = source.indexOf(']);', anchorAt)
+  if (closeAt < 0) throw new Error('no glyph map close found after anchor')
+  const prefix = source.slice(0, closeAt).replace(/\s+$/, '')
+  return `${prefix},${MODERN_AUTO_REVIEW_ENTRY}${source.slice(closeAt)}`
+}
+
 /** Insert one glyph-map element before the map's `]);` close. The last
  * built-in entry has no trailing comma, so a bare newline would parse the
  * inserted entry as a subscript of it (silent runtime breakage, invisible to
@@ -471,12 +489,24 @@ function insertGlyphMapEntry(source: string, anchorAt: number, modern: boolean):
  * when the `auto-review` glyph is already present; throws when the current DSH
  * bundle layout is unrecognized so callers can surface the skip reason. */
 export function patchPermissionIconSource(source: string): string {
-  if (source.includes(ICON_MARK_OBJECT) || source.includes(ICON_MARK_MAP)) return source
+  if (
+    source.includes(ICON_MARK_OBJECT) ||
+    source.includes(ICON_MARK_MAP) ||
+    source.includes(ICON_MARK_MODERN)
+  ) {
+    return source
+  }
 
   // dsh >= 0.2 owns the glyph map in the picker bundle; the legacy inline path
   // anchor is absent there.
-  const mapAnchorAt = source.indexOf(ICON_MAP_ANCHOR)
-  if (mapAnchorAt >= 0) return insertGlyphMapEntry(source, mapAnchorAt, true) // modern picker bundle
+  const mapAnchor = ICON_MAP_ANCHOR.exec(source)
+  if (mapAnchor !== null) {
+    const mapAnchorAt = mapAnchor.index
+    if (source.includes(MODERN_AUTO_REVIEW_ICON)) {
+      return insertModernGlyphMapEntry(source, mapAnchorAt)
+    }
+    return insertGlyphMapEntry(source, mapAnchorAt, true) // dsh 0.2 picker bundle
+  }
 
   const anchorAt = source.indexOf(ICON_ANCHOR)
   if (anchorAt < 0) throw new Error('icon anchor not found (DSH bundle layout changed?)')

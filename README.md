@@ -26,7 +26,7 @@
   ```
 
   在 dsh ≥ 0.2 上，这条消息由插件的客户端半边（`client/client.js`）渲染成对话中的一行——折叠显示「自动审批通过 / 自动审批拒绝 + 单行摘要」，展开看完整详情：0.2 的 Chat 不再显示普通「上下文注入」行（只保留带工具增删的那种），所以插件注册了自己的会话节点类型；旧版 dsh 由内置的「上下文注入」行显示这条消息，插件检测到该代 Chat 后会自动跳过注册，避免重复。
-- **自动补齐权限图标**：安装插件后会自动为已安装的 DSH 权限选择弹框补上 `auto-review` 图标（盾牌+星芒），与内置预设风格一致；插件自动识别 dsh 版本对应的选择器包（dsh ≥ 0.2 为 `@deepseek-ai/dsh-client-ui-permission-presets`，更早版本为对话包），升级或重装 dsh 后重启服务即自动重新补齐，浏览器强制刷新后生效。
+- **自动补齐权限图标**：安装插件后会自动为已安装的 DSH 权限选择弹框补上 `auto-review` 图标，与内置预设风格一致；dsh ≥ 0.3 直接复用内置的 Auto review 图标组件。插件自动识别 dsh 版本对应的选择器包（dsh ≥ 0.2 为 `@deepseek-ai/dsh-client-ui-permission-presets`，更早版本为对话包），升级或重装 dsh 后重启服务即自动重新补齐，浏览器刷新后生效。
 - **审批瀑布前置**：使用 `ctx.on('approval/request', handler, true)` 把自动审查器放在交互式 UI 应答者之前；返回 `allowed-once`/`rejected` 即直接裁决，调用 `next()` 则正常弹出人工确认。
 - **多级安全策略**：
   - 快速放行：`workspace-write` 且非高风险；
@@ -56,7 +56,7 @@ dsh plugin --profile web add /path/to/dsh-auto-reviewer
 
 说明：`dsh plugin add /path/to/dir` 会以 `link:` 方式指向该目录，所以装配前必须在仓库目录执行 `npm install` 和 `npm run link-host`。
 
-兼容性：peerDependencies 覆盖 dsh `0.0.1-rc` ~ `0.2.x` 预发布运行时；dsh ≥ 0.2 要求消息 source 带“生产者自有 kind”，本插件使用 `dsh-auto-reviewer`（旧格式会由 dsh 的会话格式迁移自动转换）。
+兼容性：peerDependencies 覆盖 dsh `0.0.1-rc` ~ `0.3.x` 预发布运行时；dsh ≥ 0.2 要求消息 source 带“生产者自有 kind”，本插件使用 `dsh-auto-reviewer`（旧格式会由 dsh 的会话格式迁移自动转换）。
 
 本版还带一个客户端半边（`client/client.js`）负责渲染提示行：只有运行时具备 client 模块系统（dsh ≥ 0.1.5 起）才会加载它，缺少它的旧运行时不加载也不受影响——提示继续由内置的「上下文注入」行显示。版本与变更见 [Releases](https://github.com/AntaresCorn/dsh-auto-reviewer/releases)。
 
